@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BMI 計算器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" />
+</head>
+<body class="min-h-screen bg-gray-100 flex flex-col items-center justify-center p-4 gap-6">
+  <main class="w-full max-w-2xl space-y-6">
+    <div class="bg-white rounded-2xl shadow-lg p-6 sm:p-8">
+      <h1 class="text-2xl font-bold text-gray-800 text-center mb-6">
+        <i class="fa-solid fa-heart-pulse text-blue-600 mr-2"></i>BMI 計算器
+      </h1>
+
+      <form id="bmi-form" class="space-y-4" novalidate>
+        <div>
+          <label for="height" class="block text-sm font-medium text-gray-700 mb-1">
+            <i class="fa-solid fa-ruler-vertical text-gray-500 mr-1.5"></i>身高 (cm)
+          </label>
+          <input
+            type="text"
+            id="height"
+            name="height"
+            inputmode="decimal"
+            placeholder="例如：170"
+            class="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-gray-800 placeholder-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
+          />
+        </div>
+
+        <div>
+          <label for="weight" class="block text-sm font-medium text-gray-700 mb-1">
+            <i class="fa-solid fa-weight-scale text-gray-500 mr-1.5"></i>體重 (kg)
+          </label>
+          <input
+            type="text"
+            id="weight"
+            name="weight"
+            inputmode="decimal"
+            placeholder="例如：65"
+            class="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-gray-800 placeholder-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="w-full rounded-lg bg-blue-600 px-4 py-2.5 font-semibold text-white shadow-sm hover:bg-blue-700 active:bg-blue-800 transition-colors"
+        >
+          <i class="fa-solid fa-calculator mr-2"></i>計算 BMI
+        </button>
+      </form>
+
+      <div id="feedback" class="mt-4 min-h-[1.5rem] text-center" aria-live="polite"></div>
+    </div>
+
+    <section class="bg-white rounded-2xl shadow-lg p-6 sm:p-8">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <h2 class="text-xl font-bold text-gray-800">
+          <i class="fa-solid fa-clock-rotate-left text-blue-600 mr-2"></i>歷史紀錄
+        </h2>
+        <button
+          id="clear-all-btn"
+          type="button"
+          class="rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-100 transition-colors"
+        >
+          <i class="fa-solid fa-trash-can mr-1.5"></i>清空所有紀錄
+        </button>
+      </div>
+
+      <div id="history-container">
+        <p id="history-empty" class="text-center text-gray-500 py-6 hidden">
+          <i class="fa-solid fa-inbox text-3xl block mb-2 text-gray-400"></i>目前沒有紀錄
+        </p>
+        <div id="history-table-wrapper" class="overflow-x-auto hidden">
+          <table class="w-full text-sm text-left">
+            <thead>
+              <tr class="border-b border-gray-200 text-gray-600">
+                <th class="py-3 pr-4 font-semibold"><i class="fa-regular fa-calendar mr-1"></i>日期</th>
+                <th class="py-3 pr-4 font-semibold"><i class="fa-solid fa-ruler-vertical mr-1"></i>身高 (cm)</th>
+                <th class="py-3 pr-4 font-semibold"><i class="fa-solid fa-weight-scale mr-1"></i>體重 (kg)</th>
+                <th class="py-3 pr-4 font-semibold"><i class="fa-solid fa-chart-line mr-1"></i>BMI</th>
+                <th class="py-3 font-semibold text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="history-body" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script>
+    const STORAGE_KEY = 'bmi-records';
+
+    const form = document.getElementById('bmi-form');
+    const heightInput = document.getElementById('height');
+    const weightInput = document.getElementById('weight');
+    const feedback = document.getElementById('feedback');
+    const historyEmpty = document.getElementById('history-empty');
+    const historyTableWrapper = document.getElementById('history-table-wrapper');
+    const historyBody = document.getElementById('history-body');
+    const clearAllBtn = document.getElementById('clear-all-btn');
+
+    function getRecords() {
+      const data = localStorage.getItem(STORAGE_KEY);
+      if (!data) return [];
+      try {
+        const parsed = JSON.parse(data);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecords(records) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function addRecord(height, weight, bmi) {
+      const records = getRecords();
+      records.push({
+        date: new Date().toLocaleString('zh-TW'),
+        height,
+        weight,
+        bmi,
+      });
+      saveRecords(records);
+    }
+
+    function deleteRecord(index) {
+      const records = getRecords();
+      records.splice(index, 1);
+      saveRecords(records);
+    }
+
+    function clearAllRecords() {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+
+    function renderHistory() {
+      const records = getRecords();
+      historyBody.innerHTML = '';
+
+      if (records.length === 0) {
+        historyEmpty.classList.remove('hidden');
+        historyTableWrapper.classList.add('hidden');
+        return;
+      }
+
+      historyEmpty.classList.add('hidden');
+      historyTableWrapper.classList.remove('hidden');
+
+      records.forEach(function (record, index) {
+        const row = document.createElement('tr');
+        row.className = 'text-gray-800 hover:bg-gray-50 transition-colors';
+        row.innerHTML = `
+          <td class="py-3 pr-4 whitespace-nowrap">${record.date}</td>
+          <td class="py-3 pr-4">${record.height}</td>
+          <td class="py-3 pr-4">${record.weight}</td>
+          <td class="py-3 pr-4 font-medium text-blue-600">${record.bmi}</td>
+          <td class="py-3 text-right">
+            <button
+              type="button"
+              data-index="${index}"
+              class="delete-btn rounded-lg border border-gray-300 px-3 py-1 text-xs font-medium text-gray-600 hover:border-red-300 hover:bg-red-50 hover:text-red-600 transition-colors"
+            >
+              <i class="fa-solid fa-trash mr-1"></i>刪除
+            </button>
+          </td>
+        `;
+        historyBody.appendChild(row);
+      });
+    }
+
+    function clearFeedback() {
+      feedback.textContent = '';
+      feedback.className = 'mt-4 min-h-[1.5rem] text-center';
+    }
+
+    function showError(message) {
+      Swal.fire({
+        icon: 'error',
+        title: '輸入錯誤',
+        text: message,
+        confirmButtonText: '確定',
+        confirmButtonColor: '#dc2626',
+      });
+    }
+
+    function showResult(bmi, status) {
+      feedback.className = 'mt-4 min-h-[1.5rem] text-center space-y-1';
+      feedback.innerHTML = `
+        <p class="text-lg font-semibold text-gray-800">
+          <i class="fa-solid fa-chart-line text-blue-600 mr-1"></i>BMI：<span class="text-blue-600">${bmi}</span>
+        </p>
+        <p class="text-sm text-gray-600">
+          <i class="fa-solid fa-heart mr-1 text-red-400"></i>健康狀態：${status}
+        </p>
+      `;
+    }
+
+    function parsePositiveNumber(value) {
+      const trimmed = value.trim();
+      if (trimmed === '') return { valid: false };
+      if (!/^\d+(\.\d+)?$/.test(trimmed)) return { valid: false };
+      const num = Number(trimmed);
+      if (num <= 0) return { valid: false };
+      return { valid: true, value: num };
+    }
+
+    function getHealthStatus(bmi) {
+      if (bmi < 18.5) return '體重過輕';
+      if (bmi < 25) return '正常';
+      if (bmi < 30) return '過重';
+      return '肥胖';
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      clearFeedback();
+
+      const heightResult = parsePositiveNumber(heightInput.value);
+      const weightResult = parsePositiveNumber(weightInput.value);
+
+      if (!heightResult.valid || !weightResult.valid) {
+        showError('請輸入有效的身高與體重（須為大於 0 的數字）');
+        return;
+      }
+
+      const heightM = heightResult.value / 100;
+      const bmi = weightResult.value / (heightM * heightM);
+      const bmiDisplay = bmi.toFixed(1);
+      const status = getHealthStatus(bmi);
+
+      showResult(bmiDisplay, status);
+
+      addRecord(heightResult.value, weightResult.value, bmiDisplay);
+      renderHistory();
+    });
+
+    historyBody.addEventListener('click', function (e) {
+      const btn = e.target.closest('.delete-btn');
+      if (!btn) return;
+
+      const index = Number(btn.dataset.index);
+      deleteRecord(index);
+      renderHistory();
+    });
+
+    clearAllBtn.addEventListener('click', function () {
+      clearAllRecords();
+      renderHistory();
+    });
+
+    renderHistory();
+  </script>
+</body>
+</html>
